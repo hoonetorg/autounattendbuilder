@@ -5,6 +5,7 @@ set -e
 BASE_DIR="/autounattendbuilder"
 INPUT_DIR="$BASE_DIR/input"
 AUTOUNATTEND_XML="$INPUT_DIR/Autounattend.xml"
+DISKCONFIG_VBS="$INPUT_DIR/diskconfig.vbs"
 OUTPUT_DIR="$BASE_DIR/output"
 OUTPUT_FILE="$OUTPUT_DIR/autounattend.img"
 
@@ -14,8 +15,8 @@ if [[ ! -f "$AUTOUNATTEND_XML" ]]; then
 fi
 
 # Create an empty disk image file
-echo "Creating a 1GB image file: $OUTPUT_FILE..."
-truncate -s 1G "$OUTPUT_FILE"
+echo "Creating a 64M image file: $OUTPUT_FILE..."
+truncate -s 64M "$OUTPUT_FILE"
 
 # Create a GPT partition table and a single FAT32 partition
 echo "Creating GPT partition table and FAT32 partition..."
@@ -35,10 +36,11 @@ echo "Formatting the partition as FAT32..."
 mkfs.vfat --offset=$((OFFSET / 512)) -F 32 -n WINAUTO "$OUTPUT_FILE"
 
 unix2dos "$AUTOUNATTEND_XML"
+unix2dos "$DISKCONFIG_VBS"
 
 # Copy autounattend file to the FAT32 partition
 echo "Copying autounattend file to the image file..."
-mcopy -s -i "$OUTPUT_FILE"@@$OFFSET "$AUTOUNATTEND_XML" ::
+mcopy -v -i "$OUTPUT_FILE"@@$OFFSET -s $INPUT_DIR/* ::/
 
 echo "Autounattend image created successfully at $OUTPUT_FILE."
 
